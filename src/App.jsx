@@ -93,7 +93,7 @@ export default function App() {
 
   async function loadProfile(userId) {
     const { data, error } = await supabase
-      .from("app_users")
+      .from("osc_app_users")
       .select("*")
       .eq("user_id", userId)
       .maybeSingle();
@@ -109,7 +109,7 @@ export default function App() {
 
   async function loadSeason() {
     const { data, error } = await supabase
-      .from("seasons")
+      .from("osc_seasons")
       .select("*")
       .order("jaar", { ascending: false })
       .order("created_at", { ascending: false });
@@ -133,7 +133,7 @@ export default function App() {
 
   async function loadRounds(seasonId) {
     const { data, error } = await supabase
-      .from("rounds")
+      .from("osc_rounds")
       .select("*")
       .eq("season_id", seasonId)
       .order("sort_order", { ascending: true });
@@ -151,7 +151,7 @@ export default function App() {
     if (!seasonId) return;
 
     const { data, error } = await supabase
-      .from("players")
+      .from("osc_players")
       .select("*")
       .eq("season_id", seasonId)
       .order("naam", { ascending: true });
@@ -171,27 +171,12 @@ export default function App() {
       return;
     }
 
-    const { data, error } = await supabase
-      .from("sngs")
-      .select(`
-        *,
-        sng_players (
-          id,
-          season_id,
-          round_id,
-          sng_id,
-          player_id,
-          status,
-          eindpositie,
-          geplaatst,
-          busts,
-          stack_bij_eliminatie,
-          player:players (
-            id,
-            naam
-          )
-        )
-      `)
+    // De gepubliceerde OSC-views bewaken RLS en hebben geen automatische
+    // PostgREST-relatie met de oorspronkelijke tabellen. We koppelen de gegevens
+    // daarom expliciet, zonder historische OSC-ID's te wijzigen.
+    const { data: sngRows, error } = await supabase
+      .from("osc_sngs")
+      .select("*")
       .eq("season_id", seasonId)
       .order("datum", { ascending: true });
 
@@ -201,7 +186,37 @@ export default function App() {
       return;
     }
 
-    setSngs(data || []);
+    const ids = (sngRows || []).map((sng) => sng.id);
+    if (!ids.length) {
+      setSngs([]);
+      return;
+    }
+
+    const [entriesResponse, playersResponse] = await Promise.all([
+      supabase.from("osc_sng_players").select("*").in("sng_id", ids),
+      supabase.from("osc_players").select("id,naam").eq("season_id", seasonId),
+    ]);
+
+    if (entriesResponse.error || playersResponse.error) {
+      console.error("loadSngs relaties laden mislukt:",
+        entriesResponse.error || playersResponse.error);
+      setSngs([]);
+      return;
+    }
+
+    const playerById = new Map((playersResponse.data || []).map((p) => [p.id, p]));
+    const memberships = new Map();
+    for (const entry of entriesResponse.data || []) {
+      if (!memberships.has(entry.sng_id)) memberships.set(entry.sng_id, []);
+      memberships.get(entry.sng_id).push({
+        ...entry,
+        player: playerById.get(entry.player_id) || null,
+      });
+    }
+    setSngs((sngRows || []).map((sng) => ({
+      ...sng,
+      sng_players: memberships.get(sng.id) || [],
+    })));
   }
 
   function goToTab(nextTab) {
@@ -414,47 +429,24 @@ function Placeholder({ title }) {
 }
 
 function AuthScreen() {
-  const [mode, setMode] = useState("login");
-
   return (
     <div className="page center">
       <div className="auth-card">
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 14,
-            marginBottom: 20,
-          }}
-        >
-          <img
-            src={logoSrc}
-            alt="OSC Logo"
-            style={{
-              width: 84,
-              height: 84,
-              objectFit: "contain",
-            }}
-          />
-
+        <div style={{
+          display: "flex", flexDirection: "column", alignItems: "center",
+          gap: 14, marginBottom: 20,
+        }}>
+          <img src={logoSrc} alt="OSC Logo"
+            style={{ width: 84, height: 84, objectFit: "contain" }} />
           <div style={{ textAlign: "center" }}>
             <h1 style={{ margin: 0 }}>OSC Cup Manager</h1>
             <p className="slogan">Sit&amp;Go for it!</p>
           </div>
         </div>
-
-        {mode === "login" ? <LoginForm /> : <RegisterForm />}
-
-        <button
-          className="linkbtn"
-          onClick={() => setMode(mode === "login" ? "register" : "login")}
-          type="button"
-        >
-          {mode === "login"
-            ? "Nog geen account? Registreren"
-            : "Al een account? Inloggen"}
-        </button>
+        <p>Log in met het account en wachtwoord van OPTSCH Ranking.
+          OSC gebruikt nu dezelfde beveiligde inlogdatabase.</p>
+        <LoginForm />
+        <p>Accounts en beheerdersrechten worden centraal door OPTSCH beheerd.</p>
       </div>
     </div>
   );
@@ -496,75 +488,6 @@ function LoginForm() {
       <button type="submit">Inloggen</button>
 
       {msg && <p className="error">{msg}</p>}
-    </form>
-  );
-}
-
-function RegisterForm() {
-  const [naam, setNaam] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [msg, setMsg] = useState("");
-
-  async function register(e) {
-    e.preventDefault();
-    setMsg("");
-
-    const { data: allowed } = await supabase.rpc("is_allowed_admin_email", {
-      input_email: email,
-    });
-
-    if (!allowed) {
-      setMsg("E-mail niet toegestaan.");
-      return;
-    }
-
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { naam },
-      },
-    });
-
-    if (error) {
-      setMsg(error.message);
-      return;
-    }
-
-    setMsg("Account aangemaakt.");
-  }
-
-  return (
-    <form onSubmit={register} className="form">
-      <input
-        type="text"
-        placeholder="Naam"
-        value={naam}
-        onChange={(e) => setNaam(e.target.value)}
-      />
-
-      <input
-        type="email"
-        placeholder="E-mailadres"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-      />
-
-      <input
-        type="password"
-        placeholder="Wachtwoord"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
-
-      <button type="submit">Registreren</button>
-
-      {msg && (
-        <p className={msg.includes("aangemaakt") ? "success" : "error"}>
-          {msg}
-        </p>
-      )}
     </form>
   );
 }
