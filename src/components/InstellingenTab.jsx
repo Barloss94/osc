@@ -65,7 +65,7 @@ export default function InstellingenTab({ season, profile, onRefresh }) {
   }, [season]);
 
   async function createLog(actie, details, seasonId = season?.id) {
-    await supabase.from("activity_logs").insert({
+    await supabase.from("osc_activity_logs").insert({
       season_id: seasonId || null,
       actie,
       user_name: profile?.naam || profile?.email || "Onbekend",
@@ -102,7 +102,7 @@ export default function InstellingenTab({ season, profile, onRefresh }) {
     };
 
     const { error } = await supabase
-      .from("seasons")
+      .from("osc_seasons")
       .update({
         naam,
         jaar: jaar ? Number(jaar) : null,
@@ -147,7 +147,7 @@ export default function InstellingenTab({ season, profile, onRefresh }) {
     if (!confirmed) return;
 
     const { data: newSeason, error: seasonError } = await supabase
-      .from("seasons")
+      .from("osc_seasons")
       .insert({
         naam: newNaam,
         jaar: Number(newJaar),
@@ -191,7 +191,7 @@ export default function InstellingenTab({ season, profile, onRefresh }) {
       },
     ];
 
-    const { error: roundsError } = await supabase.from("rounds").insert(rounds);
+    const { error: roundsError } = await supabase.from("osc_rounds").insert(rounds);
 
     if (roundsError) {
       setMsg(roundsError.message);
