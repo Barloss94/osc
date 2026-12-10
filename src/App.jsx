@@ -12,6 +12,7 @@ import InstellingenTab from "./components/InstellingenTab";
 import ExportsTab from "./components/ExportsTab";
 import UitlegTab from "./components/UitlegTab";
 import PayoutsTab from "./components/PayoutsTab";
+import SeasonArchive from "./components/SeasonArchive";
 
 const logoSrc = `${import.meta.env.BASE_URL}logo.png`;
 
@@ -38,6 +39,7 @@ export default function App() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [season, setSeason] = useState(null);
+  const [seasons, setSeasons] = useState([]);
   const [rounds, setRounds] = useState([]);
   const [players, setPlayers] = useState([]);
   const [sngs, setSngs] = useState([]);
@@ -71,6 +73,7 @@ export default function App() {
       } else {
         setProfile(null);
         setSeason(null);
+        setSeasons([]);
         setRounds([]);
         setPlayers([]);
         setSngs([]);
@@ -108,17 +111,24 @@ export default function App() {
     const { data, error } = await supabase
       .from("seasons")
       .select("*")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .order("jaar", { ascending: false })
+      .order("created_at", { ascending: false });
 
     if (error) {
       console.error("loadSeason error:", error);
       setSeason(null);
+      setSeasons([]);
       return;
     }
 
-    setSeason(data || null);
+    const availableSeasons = data || [];
+    setSeasons(availableSeasons);
+    setSeason((previous) =>
+      availableSeasons.find((item) => item.id === previous?.id) ||
+      availableSeasons.find((item) => item.status === "actief") ||
+      availableSeasons[0] ||
+      null
+    );
   }
 
   async function loadRounds(seasonId) {
@@ -226,6 +236,34 @@ export default function App() {
     );
   }
 
+  // Gearchiveerde seizoenen uitsluitend in het alleen-lezen archief tonen.
+  if (season?.status === "gearchiveerd") {
+    return (
+      <div className="app">
+        <header className="topbar">
+          <div className="brand">
+            <img src={logoSrc} alt="OSC Logo" />
+            <div className="brand-text"><h1>OSC · Seizoensarchief</h1><p>Sit&amp;Go for it!</p></div>
+          </div>
+          <div className="userbox">
+            <label htmlFor="osc-archive-season">Seizoen</label>
+            <select id="osc-archive-season" value={season.id}
+              onChange={(event) => setSeason(seasons.find((item) => item.id === event.target.value) || null)}>
+              {seasons.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.jaar || item.naam}{item.status === "gearchiveerd" ? " · Archief" : " · Actief"}
+                </option>
+              ))}
+            </select>
+            <strong>{profile?.naam || profile?.email}</strong>
+            <button type="button" onClick={logout}>Uitloggen</button>
+          </div>
+        </header>
+        <main className="content"><SeasonArchive season={season} players={players} sngs={sngs} /></main>
+      </div>
+    );
+  }
+
   return (
     <div className="app">
       <header className={`topbar ${mobileMenuOpen ? "menu-open" : ""}`}>
@@ -261,6 +299,15 @@ export default function App() {
         </nav>
 
         <div className="userbox">
+          <label htmlFor="osc-current-season">Seizoen</label>
+          <select id="osc-current-season" value={season?.id || ""}
+            onChange={(event) => setSeason(seasons.find((item) => item.id === event.target.value) || null)}>
+            {seasons.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.jaar || item.naam}{item.status === "gearchiveerd" ? " · Archief" : " · Actief"}
+              </option>
+            ))}
+          </select>
           <strong>{profile?.naam || profile?.email}</strong>
           <button onClick={logout} type="button">
             Uitloggen
