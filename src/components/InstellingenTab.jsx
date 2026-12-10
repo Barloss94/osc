@@ -127,96 +127,6 @@ export default function InstellingenTab({ season, profile, onRefresh }) {
     onRefresh?.();
   }
 
-  async function createSeason() {
-    setMsg("");
-
-    if (!newNaam.trim()) {
-      setMsg("Vul een seizoensnaam in.");
-      return;
-    }
-
-    if (!newJaar) {
-      setMsg("Vul een jaartal in.");
-      return;
-    }
-
-    const confirmed = window.confirm(
-      `Nieuw seizoen aanmaken?\n\n${newNaam} (${newJaar})`
-    );
-
-    if (!confirmed) return;
-
-    const { data: newSeason, error: seasonError } = await supabase
-      .from("osc_seasons")
-      .insert({
-        naam: newNaam,
-        jaar: Number(newJaar),
-        kosten: newKosten === "" ? 0 : Number(newKosten),
-        instellingen_json: {
-          speeldata: newSpeeldata,
-        },
-      })
-      .select()
-      .single();
-
-    if (seasonError) {
-      setMsg(seasonError.message);
-      return;
-    }
-
-    const rounds = [
-      {
-        season_id: newSeason.id,
-        ronde_type: "voorronde",
-        naam: "Ronde 1",
-        sort_order: 1,
-      },
-      {
-        season_id: newSeason.id,
-        ronde_type: "kwartfinale",
-        naam: "Kwartfinales",
-        sort_order: 2,
-      },
-      {
-        season_id: newSeason.id,
-        ronde_type: "halve_finale",
-        naam: "Halve finales",
-        sort_order: 3,
-      },
-      {
-        season_id: newSeason.id,
-        ronde_type: "finale",
-        naam: "Finale",
-        sort_order: 4,
-      },
-    ];
-
-    const { error: roundsError } = await supabase.from("osc_rounds").insert(rounds);
-
-    if (roundsError) {
-      setMsg(roundsError.message);
-      return;
-    }
-
-    await createLog(
-      "season_created",
-      {
-        seizoen: newNaam,
-        jaar: newJaar,
-        kosten: newKosten === "" ? 0 : Number(newKosten),
-        speeldata: newSpeeldata,
-      },
-      newSeason.id
-    );
-
-    setNewNaam("");
-    setNewJaar("");
-    setNewKosten("");
-    setNewSpeeldata(emptySpeeldata);
-    setMsg("Nieuw seizoen aangemaakt.");
-    onRefresh?.();
-  }
-
   async function changePassword() {
     setMsg("");
 
@@ -369,72 +279,19 @@ export default function InstellingenTab({ season, profile, onRefresh }) {
       </div>
 
       <div className="card">
-        <h2>Nieuw seizoen aanmaken</h2>
-
-        <p style={{ color: "#9fb3c8" }}>
-          Maak een nieuw seizoen aan inclusief standaard rondes. Kosten en speeldata kunnen direct worden ingevuld.
+        <h2>Nieuw seizoen voorbereiden</h2>
+        <p style={{ color: "#9fb3c8", lineHeight: 1.65 }}>
+          Ranking, OSC en Supercup starten voortaan vanuit één gezamenlijke seizoenvoorbereiding.
+          Speeldagen en instellingen worden daar op elkaar afgestemd voordat het seizoen officieel begint.
+          De huidige OSC-gegevens blijven uiteraard beschikbaar.
         </p>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-            gap: 16,
-          }}
-        >
-          <div>
-            <label style={labelStyle}>Nieuwe seizoensnaam</label>
-            <input
-              value={newNaam}
-              onChange={(e) => setNewNaam(e.target.value)}
-              placeholder="Bijv. OSC 2027"
-              style={inputStyle}
-            />
-          </div>
-
-          <div>
-            <label style={labelStyle}>Jaar</label>
-            <input
-              type="number"
-              value={newJaar}
-              onChange={(e) => setNewJaar(e.target.value)}
-              placeholder="2027"
-              style={inputStyle}
-            />
-          </div>
-
-          <div>
-            <label style={labelStyle}>Kosten</label>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={newKosten}
-              onChange={(e) => setNewKosten(e.target.value)}
-              placeholder="Bijv. 50"
-              style={inputStyle}
-            />
-          </div>
-        </div>
-
-        <h3 style={{ marginTop: 28 }}>Speeldata nieuw seizoen</h3>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-            gap: 18,
-          }}
-        >
-          <DateGroup title="Ronde 1" group="ronde1" data={newSpeeldata} onChange={updateNewDate} />
-          <DateGroup title="Kwartfinales" group="kwartfinales" data={newSpeeldata} onChange={updateNewDate} />
-          <DateGroup title="Halve finales" group="halve_finales" data={newSpeeldata} onChange={updateNewDate} />
-          <DateGroup title="Finale" group="finale" data={newSpeeldata} onChange={updateNewDate} />
-        </div>
-
-        <button onClick={createSeason} style={{ marginTop: 22 }}>
-          Nieuw seizoen aanmaken
-        </button>
+        <p style={{ color: "#9fb3c8" }}>
+          Alleen de OPTSCH-hoofdbeheerder kan een nieuw gezamenlijk seizoen starten.
+        </p>
+        <a href="https://optsch.eu/season-management/" style={{
+          display: "inline-block", padding: "11px 15px", background: "#d4b15a",
+          borderRadius: 9, color: "#1d261d", fontWeight: 800, textDecoration: "none"
+        }}>Open centraal seizoensbeheer</a>
       </div>
 
       <div className="card">
