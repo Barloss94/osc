@@ -7,7 +7,6 @@ const supabasePublishableKey = "sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI";
 
 export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
   auth: {
-    storageKey: "optsch-shared-auth",
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
