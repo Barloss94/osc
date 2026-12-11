@@ -19,7 +19,10 @@ export function formatEuro(value) {
   }).format(Number(value || 0));
 }
 
-export function getRoundPotPercentage(rondeType) {
+export function getRoundPotPercentage(rondeType, season) {
+  const values=season?.instellingen_json?.payout_rules?.round_pot_percentages;
+  const index=['voorronde','kwartfinale','halve_finale','finale'].indexOf(rondeType);
+  if(Array.isArray(values)&&index>=0)return Number(values[index]);
   if (rondeType === "voorronde") return 25;
   if (rondeType === "kwartfinale") return 20;
   if (rondeType === "halve_finale") return 10;
@@ -27,7 +30,10 @@ export function getRoundPotPercentage(rondeType) {
   return 0;
 }
 
-export function getRoundPayoutPercentages(rondeType) {
+export function getRoundPayoutPercentages(rondeType, season) {
+  const rules=season?.instellingen_json?.payout_rules;
+  const values=rondeType==='finale'?rules?.final_payout_percentages:rules?.preliminary_payout_percentages;
+  if(Array.isArray(values))return Object.fromEntries(values.map((p,i)=>[i+1,Number(p)]));
   if (rondeType === "finale") {
     return {
       1: 25,
@@ -68,7 +74,7 @@ export function calculatePrizePool({ players = [], season }) {
 
 export function calculateRoundPot({ players = [], season, rondeType }) {
   const pool = calculatePrizePool({ players, season });
-  const percentage = getRoundPotPercentage(rondeType);
+  const percentage = getRoundPotPercentage(rondeType, season);
 
   const roundPot = (pool.nettoPot * percentage) / 100;
 
@@ -95,7 +101,7 @@ export function calculateSngPayouts({
   const sngPot = roundInfo.roundPot / safeSngCount;
   const sngPotCents = toCents(sngPot);
 
-  const percentages = getRoundPayoutPercentages(rondeType);
+  const percentages = getRoundPayoutPercentages(rondeType, season);
   const positions = Object.keys(percentages)
     .map(Number)
     .sort((a, b) => a - b);
