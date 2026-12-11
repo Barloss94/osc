@@ -13,6 +13,7 @@ import ExportsTab from "./components/ExportsTab";
 import UitlegTab from "./components/UitlegTab";
 import PayoutsTab from "./components/PayoutsTab";
 import SeasonArchive from "./components/SeasonArchive";
+import PlayerOverview from "./components/PlayerOverview";
 
 const logoSrc = `${import.meta.env.BASE_URL}logo.png`;
 
@@ -31,10 +32,82 @@ const tabs = [
 ];
 
 function getStartTab() {
-  return window.location.hash.replace("#", "") || "dashboard";
+  const value = window.location.hash.replace("#", "");
+  return tabs.some(([key]) => key === value) ? value : "dashboard";
+}
+
+// Eén OSC-app met dezelfde sessie en een strikt afgeschermde beheermodus.
+function requestedMode() {
+  const url = new URL(window.location.href);
+  return url.searchParams.get("beheer") === "1" || tabs.some(([key]) => url.hash === "#" + key) ? "manage" : "players";
 }
 
 export default function App() {
+  const [session,setSession] = useState(undefined);
+  const [data,setData] = useState(null);
+  const [error,setError] = useState("");
+  const [refreshing,setRefreshing] = useState(false);
+  const [mode,setMode] = useState(requestedMode);
+  const [revision,setRevision] = useState(0);
+  const userId=session?.user?.id;
+  useEffect(()=>{
+    let active=true;
+    supabase.auth.getSession().then(({data,error})=>{
+      if(!active)return;
+      if(error){setError(error.message);setSession(null);return;}
+      setSession(data.session||null);
+    }).catch(err=>{if(active){setError(err.message);setSession(null)}});
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{
+      if(active)setSession(next||null);
+    });
+    const onPop=()=>setMode(requestedMode());
+    window.addEventListener("popstate",onPop);
+    return()=>{active=false;subscription.unsubscribe();window.removeEventListener("popstate",onPop)};
+  },[]);
+  useEffect(()=>{
+    setData(null);
+    setError("");
+  },[userId]);
+  useEffect(()=>{
+    if(!userId){setRefreshing(false);return;}
+    let active=true;
+    setRefreshing(true);
+    let timer;
+    Promise.race([
+      Promise.resolve(supabase.rpc("optsch_osc_player_overview")),
+      new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("De server reageert niet. Probeer opnieuw.")),15000)})
+    ]).then(({data,error})=>{
+      if(!active)return;
+      if(error)throw error;
+      setData({...data,sessionUserId:userId});
+      setError("");
+    }).catch(err=>{if(active)setError(err.message||String(err))})
+    .finally(()=>{clearTimeout(timer);if(active)setRefreshing(false)});
+    return()=>{active=false;clearTimeout(timer)};
+  },[userId,revision]);
+  function changeMode(next){
+    const url=new URL(window.location.href);
+    if(next==="manage")url.searchParams.set("beheer","1");
+    else url.searchParams.delete("beheer");
+    url.hash="";
+    history.pushState({}, "", url);
+    setMode(next);
+    if(next==="players")setRevision(r=>r+1);
+    window.scrollTo({top:0,behavior:"instant"});
+  }
+  if(session===undefined)return <div className="page center">Toegang controleren…</div>;
+  if(!session)return <AuthScreen/>;
+  const scoped=data?.sessionUserId===userId?data:null;
+  if(!scoped)return <div className="page center"><section className="card"><h2>OSC</h2><p>{error||"OSC-gegevens laden…"}</p>{error&&<button onClick={()=>setRevision(r=>r+1)}>Opnieuw proberen</button>} <button onClick={()=>supabase.auth.signOut()}>Uitloggen</button></section></div>;
+  const canManage=scoped.can_manage===true,managerMode=canManage&&mode==="manage";
+  return <>
+    {canManage&&<nav className="osc-mode-nav" aria-label="OSC modus"><strong>OSC · Competitie</strong><button type="button" aria-pressed={!managerMode} onClick={()=>changeMode("players")}>Spelersoverzicht</button><button type="button" aria-pressed={managerMode} onClick={()=>changeMode("manage")}>Beheer</button></nav>}
+    {error&&<p role="alert" className="error">{error}</p>}
+    {managerMode?<ManagerApp key={userId}/>:<PlayerOverview data={scoped} onRefresh={()=>setRevision(r=>r+1)} refreshing={refreshing} onLogout={()=>supabase.auth.signOut()}/>}
+  </>;
+}
+
+function ManagerApp() {
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -439,7 +512,7 @@ function AuthScreen() {
           <img src={logoSrc} alt="OSC Logo"
             style={{ width: 84, height: 84, objectFit: "contain" }} />
           <div style={{ textAlign: "center" }}>
-            <h1 style={{ margin: 0 }}>OSC Cup Manager</h1>
+            <h1 style={{ margin: 0 }}>OPTSCH OSC</h1>
             <p className="slogan">Sit&amp;Go for it!</p>
           </div>
         </div>
