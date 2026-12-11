@@ -32,7 +32,7 @@ export function getRoundPotPercentage(rondeType, season) {
 
 export function getRoundPayoutPercentages(rondeType, season) {
   const rules=season?.instellingen_json?.payout_rules;
-  const values=rondeType==='finale'?rules?.final_payout_percentages:rules?.preliminary_payout_percentages;
+  const values=rondeType==='finale'?rules?.final_payout_percentages:(rules?.[rondeType+'_payout_percentages'] ?? rules?.preliminary_payout_percentages);
   if(Array.isArray(values))return Object.fromEntries(values.map((p,i)=>[i+1,Number(p)]));
   if (rondeType === "finale") {
     return {
