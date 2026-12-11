@@ -51,7 +51,7 @@ export function getRoundPayoutPercentages(rondeType) {
 
 export function calculatePrizePool({ players = [], season }) {
   const totalPlayers = players.length;
-  const buyIn = 15;
+  const buyIn = Number(season?.buy_in ?? 15);
   const kosten = Number(season?.kosten || 0);
 
   const brutoPot = totalPlayers * buyIn;
