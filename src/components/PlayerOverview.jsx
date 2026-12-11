@@ -39,19 +39,19 @@ export default function PlayerOverview({data,onRefresh,refreshing,onLogout}){
  const next=all.filter(x=>x.t.date&&x.t.date>=today&&x.t.status==="gepland").sort((a,b)=>a.t.date.localeCompare(b.t.date))[0];
  const histories=new Map();
  all.forEach(({r,t})=>{if(t.status==="geannuleerd")return;(t.players||[]).forEach(p=>{const h=histories.get(p.player_id)||[];h.push({r,t,p});histories.set(p.player_id,h)})});
- function chooseTab(t){setTab(t);setSearch("");setStage("all")}
+ function chooseTab(t){setTab(t);setSearch("");setStage("all");requestAnimationFrame(()=>document.getElementById("osc-current-content")?.scrollIntoView({block:"start"}))}
  const selectedRounds=tab==="final"?[final].filter(Boolean):rounds.filter(r=>stage==="all"||r.type===stage);
  return <main className="osc-public">
  <section className="card osc-public-hero"><div><p className="osc-public-kicker">OPTSCH · SIT &amp; GO FOR IT!</p><h1>OSC</h1><p>Volg de deelnemers, definitieve lotingen, speeldata, kwalificaties en uitslagen van iedere editie.</p></div><img src={import.meta.env.BASE_URL+"logo.png"} alt="OSC"/></section>
  <section className="card"><div className="osc-public-row"><h2>{season?"OSC "+(season.year??season.name)+" · "+status(season.status):"OSC"}</h2><div className="osc-public-actions"><button type="button" disabled={refreshing} onClick={onRefresh}>{refreshing?"Laden…":"Vernieuwen"}</button><button type="button" className="osc-public-secondary" onClick={onLogout}>Uitloggen</button></div></div>
  {seasons.length>0&&<label className="osc-public-field">Seizoen / editie<select value={idx} onChange={e=>{setSelected(Number(e.target.value));setStage("all")}}>{seasons.map((s,i)=><option key={i} value={i}>{s.year??s.name} · {status(s.status)}</option>)}</select></label>}
- <nav className="osc-public-tabs" aria-label="OSC onderdelen">{tabs.map(([t,l])=><button key={t} type="button" aria-pressed={tab===t} onClick={()=>chooseTab(t)}>{l}</button>)}</nav>
+ <nav className="osc-public-tabs" aria-label="OSC onderdelen">{tabs.map(([t,l])=><button key={t} type="button" aria-current={tab===t?"page":undefined} aria-pressed={tab===t} onClick={()=>chooseTab(t)}>{l}</button>)}</nav><div id="osc-current-content" style={{scrollMarginTop:16}}/>
  {!season?<p>Er zijn nog geen openbare OSC-edities.</p>:<>
  <div className="osc-public-filters">
  {["draw","results"].includes(tab)&&<label className="osc-public-field">Ronde<select value={stage} onChange={e=>setStage(e.target.value)}><option value="all">Alle rondes</option>{rounds.map(r=><option key={r.type} value={r.type}>{round(r)}</option>)}</select></label>}
  {["players","draw","results","final"].includes(tab)&&<label className="osc-public-field">Zoek een speler<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Naam"/></label>}
  </div>
- {tab==="overview"&&<>
+ {tab==="overview"&&<><div className="osc-launch-grid">{[["players","Deelnemers","Bekijk spelers en hun voortgang."],["draw","Indelingen","Bekijk de lotingen en speeldagen."],["results","Uitslagen","Alle afgeronde SNG’s."],["final","Finale","Bekijk de finale en kampioen."]].map(([key,title,desc])=><button type="button" key={key} onClick={()=>chooseTab(key)}><strong>{title}</strong><span>{desc}</span><b>Open onderdeel →</b></button>)}</div>
  {champion&&<div className="osc-public-champion"><small>OSC-kampioen</small><strong><PlayerName p={champion}/></strong></div>}
  <div className="osc-public-stats"><Stat name="Deelnemers" value={season.participants.length}/><Stat name="Vastgestelde SNG’s" value={all.length}/><Stat name="Afgerond" value={done.length+" / "+all.length}/><Stat name="Verwerkte uitslagen" value={done.reduce((sum,x)=>sum+x.t.players.filter(p=>p.position>0).length,0)}/></div>
  {next&&<article className="osc-public-sng"><h3>Eerstvolgende SNG</h3><p>{next.t.title} · {date(next.t.date)}</p></article>}
