@@ -40,7 +40,7 @@ export default function RoundResults({
   async function createLog(actie, details) {
     if (!season?.id) return;
 
-    await supabase.from("osc_activity_logs").insert({
+    await supabase.from("activity_logs").insert({
       season_id: season.id,
       actie,
       user_name: profile?.naam || profile?.email || "Onbekend",
@@ -55,7 +55,7 @@ export default function RoundResults({
     for (const sp of sng.sng_players || []) {
       if (sp.eindpositie === positie) {
         await supabase
-          .from("osc_sng_players")
+          .from("sng_players")
           .update({ eindpositie: null })
           .eq("id", sp.id);
       }
@@ -63,7 +63,7 @@ export default function RoundResults({
 
     if (selectedSngPlayerId) {
       const { error } = await supabase
-        .from("osc_sng_players")
+        .from("sng_players")
         .update({
           eindpositie: positie,
         })
@@ -83,7 +83,7 @@ export default function RoundResults({
     const parsedValue = value === "" ? null : Number(value || 0);
 
     const { error } = await supabase
-      .from("osc_sng_players")
+      .from("sng_players")
       .update({
         [field]: parsedValue,
       })
@@ -114,7 +114,7 @@ export default function RoundResults({
 
     for (const resultaat of alleResultaten) {
       await supabase
-        .from("osc_sng_players")
+        .from("sng_players")
         .update({
           geplaatst: result.placedIds.has(resultaat.id),
         })

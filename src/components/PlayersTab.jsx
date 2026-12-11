@@ -220,7 +220,7 @@ export default function PlayersTab({ season, players, onRefresh }) {
       return;
     }
 
-    const { error } = await supabase.from("osc_players").insert({
+    const { error } = await supabase.from("players").insert({
       season_id: season.id,
       naam: naam.trim(),
       status: "actief",
@@ -284,7 +284,7 @@ export default function PlayersTab({ season, players, onRefresh }) {
     }
 
     const { error } = await supabase
-      .from("osc_players")
+      .from("players")
       .update({
         beschikbaarheid_json: {
           ...current,
@@ -308,7 +308,7 @@ export default function PlayersTab({ season, players, onRefresh }) {
 
     if (!confirmed) return;
 
-    const { error } = await supabase.from("osc_players").delete().eq("id", player.id);
+    const { error } = await supabase.from("players").delete().eq("id", player.id);
 
     if (error) {
       setMsg(error.message);
@@ -393,7 +393,7 @@ export default function PlayersTab({ season, players, onRefresh }) {
         const cleanName = String(naam).trim();
 
         const { data: existing, error: lookupError } = await supabase
-          .from("osc_players")
+          .from("players")
           .select("id")
           .eq("season_id", season.id)
           .ilike("naam", cleanName)
@@ -403,7 +403,7 @@ export default function PlayersTab({ season, players, onRefresh }) {
 
         if (existing?.id) {
           const { error } = await supabase
-            .from("osc_players")
+            .from("players")
             .update({
               naam: cleanName,
               status: "actief",
@@ -414,7 +414,7 @@ export default function PlayersTab({ season, players, onRefresh }) {
           if (error) throw error;
           updated++;
         } else {
-          const { error } = await supabase.from("osc_players").insert({
+          const { error } = await supabase.from("players").insert({
             season_id: season.id,
             naam: cleanName,
             status: "actief",

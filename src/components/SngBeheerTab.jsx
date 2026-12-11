@@ -38,7 +38,7 @@ export default function SngBeheerTab({ sngs, profile, onRefresh }) {
   }, [sngs, filter]);
 
   async function createLog(actie, details, seasonId) {
-    await supabase.from("osc_activity_logs").insert({
+    await supabase.from("activity_logs").insert({
       season_id: seasonId || null,
       actie,
       user_name: profile?.naam || profile?.email || "Onbekend",
@@ -51,7 +51,7 @@ export default function SngBeheerTab({ sngs, profile, onRefresh }) {
     setMsg("");
 
     const { error } = await supabase
-      .from("osc_sngs")
+      .from("sngs")
       .update(updates)
       .eq("id", sng.id);
 
@@ -83,7 +83,7 @@ export default function SngBeheerTab({ sngs, profile, onRefresh }) {
     if (!confirmed) return;
 
     const { error } = await supabase
-      .from("osc_sng_players")
+      .from("sng_players")
       .delete()
       .eq("id", sngPlayerId);
 

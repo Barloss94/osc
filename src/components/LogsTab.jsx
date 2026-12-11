@@ -38,7 +38,7 @@ export default function LogsTab() {
     setLoading(true);
 
     const { data, error } = await supabase
-      .from("osc_activity_logs")
+      .from("activity_logs")
       .select("*")
       .order("created_at", { ascending: false })
       .limit(250);

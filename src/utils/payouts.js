@@ -19,10 +19,7 @@ export function formatEuro(value) {
   }).format(Number(value || 0));
 }
 
-export function getRoundPotPercentage(rondeType, season) {
-  const values=season?.instellingen_json?.payout_rules?.round_pot_percentages;
-  const index=['voorronde','kwartfinale','halve_finale','finale'].indexOf(rondeType);
-  if(Array.isArray(values)&&index>=0)return Number(values[index]);
+export function getRoundPotPercentage(rondeType) {
   if (rondeType === "voorronde") return 25;
   if (rondeType === "kwartfinale") return 20;
   if (rondeType === "halve_finale") return 10;
@@ -30,10 +27,7 @@ export function getRoundPotPercentage(rondeType, season) {
   return 0;
 }
 
-export function getRoundPayoutPercentages(rondeType, season) {
-  const rules=season?.instellingen_json?.payout_rules;
-  const values=rondeType==='finale'?rules?.final_payout_percentages:(rules?.[rondeType+'_payout_percentages'] ?? rules?.preliminary_payout_percentages);
-  if(Array.isArray(values))return Object.fromEntries(values.map((p,i)=>[i+1,Number(p)]));
+export function getRoundPayoutPercentages(rondeType) {
   if (rondeType === "finale") {
     return {
       1: 25,
@@ -57,7 +51,7 @@ export function getRoundPayoutPercentages(rondeType, season) {
 
 export function calculatePrizePool({ players = [], season }) {
   const totalPlayers = players.length;
-  const buyIn = Number(season?.buy_in ?? 15);
+  const buyIn = 15;
   const kosten = Number(season?.kosten || 0);
 
   const brutoPot = totalPlayers * buyIn;
@@ -74,7 +68,7 @@ export function calculatePrizePool({ players = [], season }) {
 
 export function calculateRoundPot({ players = [], season, rondeType }) {
   const pool = calculatePrizePool({ players, season });
-  const percentage = getRoundPotPercentage(rondeType, season);
+  const percentage = getRoundPotPercentage(rondeType);
 
   const roundPot = (pool.nettoPot * percentage) / 100;
 
@@ -101,7 +95,7 @@ export function calculateSngPayouts({
   const sngPot = roundInfo.roundPot / safeSngCount;
   const sngPotCents = toCents(sngPot);
 
-  const percentages = getRoundPayoutPercentages(rondeType, season);
+  const percentages = getRoundPayoutPercentages(rondeType);
   const positions = Object.keys(percentages)
     .map(Number)
     .sort((a, b) => a - b);

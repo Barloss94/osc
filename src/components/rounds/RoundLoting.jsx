@@ -80,7 +80,7 @@ export default function RoundLoting({
   async function createLog(actie, details) {
     if (!season?.id) return;
 
-    await supabase.from("osc_activity_logs").insert({
+    await supabase.from("activity_logs").insert({
       season_id: season.id,
       actie,
       user_name: profile?.naam || profile?.email || "Onbekend",
@@ -122,14 +122,14 @@ export default function RoundLoting({
     if (!confirmed) return;
 
     const { error: errorA } = await supabase
-      .from("osc_sng_players")
+      .from("sng_players")
       .update({ sng_id: playerB.sng_id })
       .eq("id", playerA.id);
 
     if (errorA) return setMsg(errorA.message);
 
     const { error: errorB } = await supabase
-      .from("osc_sng_players")
+      .from("sng_players")
       .update({ sng_id: playerA.sng_id })
       .eq("id", playerB.id);
 
@@ -162,7 +162,7 @@ export default function RoundLoting({
     const ids = roundSngs.map((sng) => sng.id);
 
     const { error } = await supabase
-      .from("osc_sngs")
+      .from("sngs")
       .update({ locked: true })
       .in("id", ids);
 
@@ -232,7 +232,7 @@ export default function RoundLoting({
     setLoading(true);
 
     const { data: existing } = await supabase
-      .from("osc_sngs")
+      .from("sngs")
       .select("id")
       .eq("season_id", season.id)
       .eq("ronde_type", rondeType);
@@ -240,15 +240,15 @@ export default function RoundLoting({
     if (existing?.length > 0) {
       const ids = existing.map((x) => x.id);
 
-      await supabase.from("osc_sng_players").delete().in("sng_id", ids);
-      await supabase.from("osc_sngs").delete().in("id", ids);
+      await supabase.from("sng_players").delete().in("sng_id", ids);
+      await supabase.from("sngs").delete().in("id", ids);
     }
 
     for (let i = 0; i < result.groups.length; i++) {
       const group = result.groups[i];
 
       const { data: sngData, error: sngError } = await supabase
-        .from("osc_sngs")
+        .from("sngs")
         .insert({
           season_id: season.id,
           round_id: round.id,
@@ -275,7 +275,7 @@ export default function RoundLoting({
       }));
 
       const { error: insertError } = await supabase
-        .from("osc_sng_players")
+        .from("sng_players")
         .insert(inserts);
 
       if (insertError) {
