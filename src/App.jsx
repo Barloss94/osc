@@ -367,23 +367,21 @@ function ManagerApp() {
         <button
           className="mobile-menu-btn"
           onClick={() => setMobileMenuOpen((prev) => !prev)}
-          aria-label="Menu openen"
+          aria-label={mobileMenuOpen?"Menu sluiten":"Menu openen"} aria-expanded={mobileMenuOpen}
           type="button"
         >
           ☰
         </button>
 
-        <nav className={`tabs ${mobileMenuOpen ? "mobile-open" : ""}`}>
-          {tabs.map(([key, label]) => (
-            <button
-              key={key}
-              className={tab === key ? "active" : ""}
-              onClick={() => goToTab(key)}
-              type="button"
-            >
-              {label}
-            </button>
-          ))}
+        <nav className={`tabs osc-grouped-nav ${mobileMenuOpen ? "mobile-open" : ""}`} aria-label="OSC beheeronderdelen">
+          {[
+            ["Overzicht",["dashboard","spelersoverzicht","payouts","uitleg"]],
+            ["Toernooibeheer",["spelers","loting","uitslagen","sngs"]],
+            ["Administratie",["exports","logs","instellingen"]]
+          ].map(([title,keys])=><div className="osc-nav-group" key={title}>
+            <span className="osc-nav-title">{title}</span>
+            <div>{keys.map(key=><button key={key} className={tab===key?"active":""} aria-current={tab===key?"page":undefined} onClick={()=>goToTab(key)} type="button">{tabs.find(([id])=>id===key)?.[1]}</button>)}</div>
+          </div>)}
         </nav>
 
         <div className="userbox">
